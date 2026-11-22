@@ -48,7 +48,8 @@ func NormalizeID(raw string) (string, VideoType, error) {
 			videoType = TypeShort
 		case path == "watch":
 			candidate = parsed.Query().Get("v")
-		case strings.HasPrefix(path, "embed/"), strings.HasPrefix(path, "v/"):
+		case strings.HasPrefix(path, "embed/"), strings.HasPrefix(path, "v/"),
+			strings.HasPrefix(path, "live/"):
 			candidate = strings.SplitN(path, "/", 2)[1]
 		default:
 			return "", TypeUnknown, fmt.Errorf("unsupported YouTube URL path in %q", value)

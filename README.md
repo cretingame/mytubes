@@ -45,7 +45,7 @@ videos:
 | Field | Type | Required | Meaning |
 |---|---|---:|---|
 | `videos` | list | yes | Collection entries |
-| `id` | string | yes | YouTube ID or YouTube watch/shorts/embed URL |
+| `id` | string | yes | YouTube ID or YouTube watch/shorts/live/embed URL |
 | `favorite` | boolean | no | Defaults to `false` |
 | `tags` | list of strings | no | Defaults to `[]` |
 

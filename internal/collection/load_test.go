@@ -100,6 +100,7 @@ func TestNormalizeID(t *testing.T) {
 		{" https://youtu.be/dQw4w9WgXcQ ", "dQw4w9WgXcQ", TypeUnknown, true},
 		{"http://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10", "dQw4w9WgXcQ", TypeUnknown, true},
 		{"https://www.youtube.com/embed/dQw4w9WgXcQ", "dQw4w9WgXcQ", TypeUnknown, true},
+		{"https://www.youtube.com/live/dQw4w9WgXcQ?si=abc123", "dQw4w9WgXcQ", TypeUnknown, true},
 		{"https://m.youtube.com/shorts/dQw4w9WgXcQ", "dQw4w9WgXcQ", TypeShort, true},
 		{"https://example.com/watch?v=dQw4w9WgXcQ", "", TypeUnknown, false},
 		{"ftp://youtube.com/watch?v=dQw4w9WgXcQ", "", TypeUnknown, false},
