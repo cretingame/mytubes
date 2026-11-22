@@ -76,7 +76,7 @@ Use an environment variable such as:
 
 ### Reload behavior
 
-- Watch the parent directory as well as the file where required by the filesystem watcher implementation.
+- Detect changes by polling file content hashes, or watch the parent directory where required by the chosen filesystem watcher implementation. Polling is the implemented choice; it tolerates atomic saves and Docker/network mounts without an extra dependency.
 - Debounce multiple events caused by editors' atomic-save behavior.
 - Parse and validate into a temporary value.
 - Swap the active collection only after the new file is fully valid.
@@ -171,6 +171,7 @@ Use a filesystem cache for derived metadata and, if appropriate, thumbnails.
 - Make cache expiration configurable or document the chosen policy.
 - Cache corruption must not prevent the application from starting.
 - Do not treat the cache as the canonical collection.
+- Implemented policy: metadata entries live under `MYTUBE_CACHE/metadata/v1/<provider>/<id>.json`, use atomic writes, have a 24-hour success TTL and a 1-hour failure TTL. Thumbnails are not proxied: HTTPS thumbnail URLs from the provider are used directly and cached by the browser, avoiding re-hosting and extra bandwidth on small servers.
 
 ## 8. Backend requirements
 
@@ -291,7 +292,8 @@ At minimum, document:
 | `MYTUBE_CACHE` | Path to derived metadata/thumbnail cache |
 | `MYTUBE_ADDR` | HTTP listen address, with a safe documented default |
 | `MYTUBE_PORT` | HTTP port, if not included in `MYTUBE_ADDR` |
-| Provider-specific variables | Optional API credentials/configuration, only if the selected provider requires them |
+| `MYTUBE_STATIC_DIR` | Directory containing the built frontend (default `./web/build`) |
+| `MYTUBE_YOUTUBE_API_KEY` | Optional YouTube Data API v3 key; never logged or exposed |
 
 Never commit API keys or secrets. Include an `.env.example` only if environment configuration requires it, and ensure real `.env` files are ignored by Git.
 
@@ -350,7 +352,20 @@ Provide documented commands for:
 
 Keep each milestone runnable and tested. Do not implement future milestones prematurely if doing so complicates the current one.
 
-## 14. Acceptance criteria for the first usable release
+## 14. Implementation decisions
+
+These decisions resolve ambiguities in the specification above and are reflected in the code and `README.md`:
+
+1. **Reload mechanism.** Content-hash polling at 1 s intervals with a 400 ms debounce replaces a filesystem watcher. It handles rename-based atomic saves and works on Docker bind mounts and network filesystems without adding a dependency.
+2. **Provider stack.** oEmbed is always available and is the default. An optional YouTube Data API v3 provider adds duration and embeddability and falls back to oEmbed on quota or rate errors. The provider interface keeps this replaceable.
+3. **Shorts classification.** The `id` field accepts a bare video ID or a YouTube URL. Only a `/shorts/` URL is treated as a reliable signal; all other entries have type `unknown`. MyTube does not guess from duration. No extra YAML field was added to keep the initial schema minimal.
+4. **Thumbnails.** They are referenced by HTTPS URL and cached by the browser rather than proxied or re-hosted. Only metadata JSON is stored on disk.
+5. **Sorting.** `sort=recent` preserves YAML order and is the default; there is no added date. `sort=order` is accepted as an alias. `sort=title` sorts by fetched title with the ID as fallback.
+6. **Manual reload.** No reload endpoint is exposed. Change detection is automatic, and exposing a POST endpoint would add unnecessary API surface to a read-only service.
+7. **Frontend delivery.** SvelteKit is built with the static adapter in SPA mode; the Go server serves `web/build` and falls back to `index.html` for client-side routes. No separate frontend deployment is required.
+8. **Container user.** The image runs as UID/GID `10001`. The collection mount is read-only and the cache is a named volume by default.
+
+## 15. Acceptance criteria for the first usable release
 
 - The service starts with a valid YAML collection.
 - Invalid YAML produces a useful error and does not crash the process unexpectedly.

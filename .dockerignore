@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+cache/
+data/videos.yaml
+web/node_modules/
+web/.svelte-kit/
+web/build/
+web/.vite/
+*.log
+mytube

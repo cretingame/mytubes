@@ -1,0 +1,20 @@
+# Copy to videos.yaml and adjust. This file is the single source of truth:
+# MyTube only ever reads it. Keep it in a Git repository of your own.
+#
+# `id` accepts a bare 11-character YouTube ID or a YouTube URL. A /shorts/
+# URL is the only reliable local signal for Shorts classification; bare IDs
+# are shown with type "unknown".
+videos:
+  - id: "dQw4w9WgXcQ"
+    favorite: true
+    tags:
+      - music
+
+  - id: "https://www.youtube.com/shorts/aqz-KE-bpKQ"
+    tags:
+      - entertainment
+
+  - id: "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+    favorite: false
+    tags:
+      - tutorial

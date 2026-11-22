@@ -1,0 +1,20 @@
+# Go
+/mytube
+/cache/
+
+# Frontend
+web/node_modules/
+web/.svelte-kit/
+web/build/
+web/.vite/
+
+# Local configuration and collection
+.env
+.env.*
+!.env.example
+data/videos.yaml
+
+# OS / editor
+.DS_Store
+*.swp
+*.log
