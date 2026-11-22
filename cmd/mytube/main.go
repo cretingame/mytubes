@@ -116,10 +116,10 @@ func main() {
 }
 
 func warmup(parent context.Context, store *collection.Store, service *metadata.Service) {
-	ctx, cancel := context.WithTimeout(parent, warmupTimeout)
-	defer cancel()
 	entries := append([]collection.Entry(nil), store.Current().Videos...)
 	go func() {
+		ctx, cancel := context.WithTimeout(parent, warmupTimeout)
+		defer cancel()
 		service.Warm(ctx, entries)
 	}()
 }
