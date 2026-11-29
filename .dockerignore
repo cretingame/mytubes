@@ -2,10 +2,11 @@
 .gitignore
 .env
 cache/
-data/videos.yaml
 web/node_modules/
 web/.svelte-kit/
 web/build/
+web/dist/
 web/.vite/
+web/src/lib/generated/
 *.log
 mytube

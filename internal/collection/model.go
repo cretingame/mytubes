@@ -1,5 +1,5 @@
-// Package collection defines the YAML-backed collection model, its validation,
-// and a thread-safe store that reloads it safely from disk.
+// Package collection defines the YAML-backed collection model and its
+// validation. The generated page is built from a validated, immutable copy.
 package collection
 
 import "sort"

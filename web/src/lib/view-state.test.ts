@@ -4,8 +4,7 @@ import { deriveViewState } from './view-state';
 
 function input(overrides: Partial<Parameters<typeof deriveViewState>[0]> = {}) {
   return {
-    status: 'ready' as const,
-    hasLoaded: true,
+    hasError: false,
     totalCount: 3,
     visibleCount: 1,
     filters: EMPTY_FILTERS,
@@ -14,24 +13,16 @@ function input(overrides: Partial<Parameters<typeof deriveViewState>[0]> = {}) {
 }
 
 describe('deriveViewState', () => {
-  it('shows loading before the first response', () => {
-    expect(deriveViewState(input({ status: 'loading', hasLoaded: false, visibleCount: 0 }))).toBe(
-      'loading'
-    );
-  });
-
-  it('shows an error when the first request fails', () => {
-    expect(deriveViewState(input({ status: 'error', hasLoaded: false, visibleCount: 0 }))).toBe(
-      'error'
-    );
+  it('shows an error when the embedded snapshot is invalid', () => {
+    expect(deriveViewState(input({ hasError: true, visibleCount: 2 }))).toBe('error');
   });
 
   it('shows an empty library when the collection has no videos', () => {
     expect(deriveViewState(input({ totalCount: 0, visibleCount: 0 }))).toBe('empty');
   });
 
-  it('treats an unknown collection count with no active filters as empty', () => {
-    expect(deriveViewState(input({ totalCount: null, visibleCount: 0 }))).toBe('empty');
+  it('shows an empty library when no filters are active and nothing is visible', () => {
+    expect(deriveViewState(input({ visibleCount: 0 }))).toBe('empty');
   });
 
   it('shows no-results when filters exclude every video', () => {
@@ -39,7 +30,7 @@ describe('deriveViewState', () => {
     expect(deriveViewState(input({ filters, visibleCount: 0 }))).toBe('no-results');
   });
 
-  it('shows the grid when videos are visible, even if a refresh failed', () => {
-    expect(deriveViewState(input({ status: 'error', visibleCount: 2 }))).toBe('ready');
+  it('shows the grid when videos are visible', () => {
+    expect(deriveViewState(input({ visibleCount: 2 }))).toBe('ready');
   });
 });

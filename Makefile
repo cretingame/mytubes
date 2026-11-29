@@ -1,36 +1,36 @@
-.PHONY: help deps dev-backend dev-frontend fmt lint test build clean docker-up docker-down
+.PHONY: help deps generate dev fmt lint test build clean docker-up docker-down
 
 help:
-	@echo "Targets: deps dev-backend dev-frontend fmt lint test build clean docker-up docker-down"
+	@echo "Targets: deps generate dev fmt lint test build clean docker-up docker-down"
 
 deps:
 	go mod download
 	cd web && npm ci
 
-dev-backend:
-	MYTUBE_CONFIG=./data/videos.yaml MYTUBE_CACHE=./cache go run ./cmd/mytube
+generate:
+	go run ./cmd/mytube-generate -out web/src/lib/generated/collection.json
 
-dev-frontend:
+dev: generate
 	cd web && npm run dev
 
 fmt:
 	gofmt -w cmd internal
 	cd web && npm run format
 
-lint:
+lint: generate
 	go vet ./...
+	cd web && npm run lint
 	cd web && npm run check
 
 test:
 	go test ./... -count=1
 	cd web && npm test
 
-build:
-	go build -trimpath -o mytube ./cmd/mytube
+build: generate
 	cd web && npm run build
 
 clean:
-	rm -rf mytube cache web/build web/.svelte-kit
+	rm -rf cache web/build web/.vite web/src/lib/generated
 
 docker-up:
 	docker compose up --build -d

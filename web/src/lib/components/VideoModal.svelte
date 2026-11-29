@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { displayTitle } from '$lib/filters';
-  import type { VideoView } from '$lib/types';
-  import { safeVideoUrls } from '$lib/youtube';
+  import { displayTitle } from '../filters';
+  import type { VideoView } from '../types';
+  import { safeVideoUrls } from '../youtube';
 
   interface Props {
     video: VideoView;
@@ -13,14 +13,17 @@
 
   let dialog = $state<HTMLDivElement | null>(null);
   let closeButton = $state<HTMLButtonElement | null>(null);
+  let localFile = $state(false);
 
   const title = $derived(displayTitle(video));
   const urls = $derived(safeVideoUrls(video));
-  const canEmbed = $derived(
+  const couldEmbed = $derived(
     video.metadata.available && video.metadata.embeddable && urls.embedUrl !== null
   );
+  const canEmbed = $derived(couldEmbed && !localFile);
 
   onMount(() => {
+    localFile = window.location.protocol === 'file:';
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
@@ -127,7 +130,11 @@
       >
         <p class="text-sm font-medium">Embedding is unavailable for this video.</p>
         <p class="max-w-md text-xs text-slate-500 dark:text-slate-400">
-          {#if !video.metadata.available}
+          {#if localFile && couldEmbed}
+            <span data-testid="local-file-notice">
+              Embedded playback is unavailable when this page is opened directly from disk.
+            </span>
+          {:else if !video.metadata.available}
             The metadata could not be loaded, so the player cannot be shown.
           {:else}
             The video owner has disabled embedding, or the player URL is unavailable.

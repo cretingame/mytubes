@@ -7,6 +7,8 @@ web/node_modules/
 web/.svelte-kit/
 web/build/
 web/.vite/
+# Generated at build time from the YAML collection.
+web/src/lib/generated/
 
 # Local configuration and collection
 .env

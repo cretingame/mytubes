@@ -124,8 +124,8 @@ func (s *Service) GetMany(ctx context.Context, entries []collection.Entry) []Met
 	return results
 }
 
-// Warm resolves metadata without using the results, typically after startup or
-// a collection reload. Failures are cached so this does not affect page loads.
+// Warm resolves metadata without using the results. Failures are cached so a
+// later generation pass can reuse them instead of repeating failed requests.
 func (s *Service) Warm(ctx context.Context, entries []collection.Entry) {
 	s.GetMany(ctx, entries)
 }

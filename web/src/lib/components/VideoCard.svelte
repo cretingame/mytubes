@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { displayTitle } from '$lib/filters';
-  import type { VideoView } from '$lib/types';
-  import { safeThumbnailUrl, safeVideoUrls } from '$lib/youtube';
+  import { displayTitle } from '../filters';
+  import type { VideoView } from '../types';
+  import { safeThumbnailUrl, safeVideoUrls } from '../youtube';
 
   interface Props {
     video: VideoView;

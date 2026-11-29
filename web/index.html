@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A minimal, read-only personal YouTube library." />
     <meta name="theme-color" content="#0b0d10" />
+    <title>MyTube — Personal video library</title>
     <script>
       // Set the initial theme before first paint. Stored choice wins; otherwise
       // prefer the OS setting, falling back to dark.
@@ -25,12 +26,9 @@
         }
       })();
     </script>
-    %sveltekit.head%
   </head>
-  <body
-    data-sveltekit-preload-data="hover"
-    class="bg-white text-slate-900 antialiased dark:bg-[#0b0d10] dark:text-slate-100"
-  >
-    <div style="display: contents">%sveltekit.body%</div>
+  <body class="bg-white text-slate-900 antialiased dark:bg-[#0b0d10] dark:text-slate-100">
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

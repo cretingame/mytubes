@@ -1,62 +1,65 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import { onMount, untrack } from 'svelte';
-  import { fetchHealth, fetchTags, fetchVideos } from '$lib/api';
-  import VideoCard from '$lib/components/VideoCard.svelte';
-  import VideoModal from '$lib/components/VideoModal.svelte';
+  import { embeddedSnapshot } from './lib/embedded-snapshot';
+  import VideoCard from './lib/components/VideoCard.svelte';
+  import VideoModal from './lib/components/VideoModal.svelte';
   import {
     PILLS,
     filterVideos,
     filtersForPill,
-    filtersFromSearchParams,
-    filtersToQueryString,
     pillFromFilters,
     sortVideos,
     type Filters
-  } from '$lib/filters';
-  import type { VideoView } from '$lib/types';
-  import { deriveViewState } from '$lib/view-state';
+  } from './lib/filters';
+  import { filtersFromHash, hashForFilters, locationWithoutHash } from './lib/hash-filters';
+  import type { VideoView } from './lib/types';
+  import { deriveViewState } from './lib/view-state';
 
-  const SKELETON_ITEMS = [0, 1, 2, 3, 4, 5];
+  const allVideos: VideoView[] = embeddedSnapshot.ok ? embeddedSnapshot.snapshot.videos : [];
+  const allTags: string[] = embeddedSnapshot.ok ? embeddedSnapshot.snapshot.tags : [];
+  const errorMessage = embeddedSnapshot.ok ? '' : embeddedSnapshot.error;
+  const generatedAt = embeddedSnapshot.ok ? embeddedSnapshot.snapshot.generatedAt : '';
 
-  let filters = $derived(filtersFromSearchParams(page.url.searchParams));
-  const initialQ = untrack(() => filters.q);
-
-  let draftQ = $state(initialQ);
-  let lastUrlQ = $state<string | null>(initialQ);
-  let videos = $state<VideoView[]>([]);
-  let tags = $state<string[]>([]);
-  let totalCount = $state<number | null>(null);
-  let status = $state<'loading' | 'ready' | 'error'>('loading');
-  let errorMessage = $state('');
-  let hasLoaded = $state(false);
-  let retryKey = $state(0);
+  let filters = $state<Filters>(
+    filtersFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  );
+  let draftQ = $state(untrack(() => filters.q));
+  let lastUrlQ = $state(untrack(() => filters.q));
   let selected = $state<{ video: VideoView; trigger: HTMLElement | null } | null>(null);
   let theme = $state<'dark' | 'light'>('dark');
 
-  let requestSequence = 0;
-
   let activePill = $derived(pillFromFilters(filters));
-  let visibleVideos = $derived(sortVideos(filterVideos(videos, filters), filters.sort));
+  let visibleVideos = $derived(sortVideos(filterVideos(allVideos, filters), filters.sort));
   let viewState = $derived(
     deriveViewState({
-      status,
-      hasLoaded,
-      totalCount,
+      hasError: !embeddedSnapshot.ok,
+      totalCount: allVideos.length,
       visibleCount: visibleVideos.length,
       filters
     })
   );
 
-  async function updateFilters(patch: Partial<Filters>) {
-    const next = { ...filters, ...patch };
-    const target = `${page.url.pathname}${filtersToQueryString(next)}`;
-    if (target === `${page.url.pathname}${page.url.search}`) return;
-    await goto(target, { replaceState: true, noScroll: true, keepFocus: true });
+  function writeHash(next: Filters, replace: boolean) {
+    if (typeof window === 'undefined') return;
+    const hash = hashForFilters(next);
+    if (window.location.hash === hash) return;
+    const url = `${locationWithoutHash()}${hash}`;
+    try {
+      if (replace) window.history.replaceState(null, '', url);
+      else window.history.pushState(null, '', url);
+    } catch {
+      // Some browsers restrict history APIs for file:// URLs.
+      window.location.hash = hash;
+    }
   }
 
-  // Keep the input in sync with shareable/back-forward navigation.
+  function updateFilters(patch: Partial<Filters>, replace = false) {
+    const next = { ...filters, ...patch };
+    filters = next;
+    writeHash(next, replace);
+  }
+
+  // Keep the input in sync with back/forward navigation.
   $effect(() => {
     const urlQ = filters.q;
     if (urlQ !== lastUrlQ) {
@@ -65,63 +68,23 @@
     }
   });
 
-  // Debounce typing before writing the search term to the URL.
+  // Debounce typing before writing the shareable hash state.
   $effect(() => {
     const value = draftQ;
     if (value === filters.q) return;
-    const timer = setTimeout(() => void updateFilters({ q: value }), 250);
+    const timer = setTimeout(() => updateFilters({ q: value }, true), 250);
     return () => clearTimeout(timer);
-  });
-
-  // Fetch the list whenever the shareable filter state changes.
-  $effect(() => {
-    const currentFilters = filters;
-    const attempt = retryKey;
-    void attempt;
-
-    const sequence = ++requestSequence;
-    const controller = new AbortController();
-    status = 'loading';
-    errorMessage = '';
-
-    void (async () => {
-      try {
-        const result = await fetchVideos(currentFilters, controller.signal);
-        if (sequence !== requestSequence || controller.signal.aborted) return;
-        videos = result.videos;
-        hasLoaded = true;
-        status = 'ready';
-      } catch (error) {
-        if (sequence !== requestSequence || controller.signal.aborted) return;
-        errorMessage = error instanceof Error ? error.message : 'Unexpected error';
-        status = 'error';
-      }
-    })();
-
-    return () => controller.abort();
-  });
-
-  // Tag options and the total count are supplementary; failures do not block the list.
-  $effect(() => {
-    const attempt = retryKey;
-    void attempt;
-
-    const controller = new AbortController();
-    void (async () => {
-      const [tagResult, healthResult] = await Promise.allSettled([
-        fetchTags(controller.signal),
-        fetchHealth(controller.signal)
-      ]);
-      if (controller.signal.aborted) return;
-      if (tagResult.status === 'fulfilled') tags = tagResult.value;
-      if (healthResult.status === 'fulfilled') totalCount = healthResult.value.videos;
-    })();
-
-    return () => controller.abort();
   });
 
   onMount(() => {
     theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+
+    const syncFromHash = () => {
+      filters = filtersFromHash(window.location.hash);
+      draftQ = filters.q;
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
   });
 
   function toggleTheme() {
@@ -144,15 +107,7 @@
     selected = null;
     trigger?.focus();
   }
-
-  function retry() {
-    retryKey += 1;
-  }
 </script>
-
-<svelte:head>
-  <title>MyTube — Personal video library</title>
-</svelte:head>
 
 <header
   class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-[#0b0d10]/90"
@@ -204,7 +159,7 @@
           class="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm sm:flex-none dark:border-white/15 dark:bg-white/5"
         >
           <option value="">All tags</option>
-          {#each tags as tag}
+          {#each allTags as tag}
             <option value={tag}>{tag}</option>
           {/each}
         </select>
@@ -249,54 +204,22 @@
     aria-live="polite"
     data-testid="result-count"
   >
-    {#if status === 'loading' && hasLoaded}
-      Updating…
-    {:else if status === 'ready'}
+    {#if viewState === 'ready'}
       {visibleVideos.length}
       {visibleVideos.length === 1 ? 'video' : 'videos'}
     {/if}
   </p>
 
-  {#if viewState === 'loading'}
+  {#if viewState === 'error'}
     <div
-      data-testid="loading-skeleton"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-      aria-label="Loading videos"
-    >
-      {#each SKELETON_ITEMS as item}
-        <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-white/10">
-          <div
-            class="aspect-video animate-pulse bg-slate-200 motion-reduce:animate-none dark:bg-white/10"
-          ></div>
-          <div class="space-y-2 p-3">
-            <div
-              class="h-4 w-4/5 animate-pulse rounded bg-slate-200 motion-reduce:animate-none dark:bg-white/10"
-            ></div>
-            <div
-              class="h-3 w-2/5 animate-pulse rounded bg-slate-200 motion-reduce:animate-none dark:bg-white/10"
-            ></div>
-          </div>
-        </div>
-      {/each}
-    </div>
-  {:else if viewState === 'error'}
-    <div
-      data-testid="api-error"
+      data-testid="snapshot-error"
       role="alert"
       class="mt-4 max-w-lg rounded-xl border border-red-300 bg-red-50 p-5 dark:border-red-500/30 dark:bg-red-500/10"
     >
       <h2 class="text-base font-semibold text-red-800 dark:text-red-300">
-        Couldn't load your library
+        This page has no collection data
       </h2>
       <p class="mt-2 text-sm text-red-700 dark:text-red-200">{errorMessage}</p>
-      <button
-        type="button"
-        onclick={retry}
-        data-testid="retry-button"
-        class="mt-4 min-h-10 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600"
-      >
-        Retry
-      </button>
     </div>
   {:else if viewState === 'empty' || viewState === 'no-results'}
     <div
@@ -308,50 +231,14 @@
       </h2>
       <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
         {#if viewState === 'empty'}
-          Add video IDs to your YAML collection file to see them here. The collection is managed
+          Add video IDs to your YAML collection and regenerate this page. The collection is managed
           outside this website.
         {:else}
           Try another search term, tag or filter.
         {/if}
       </p>
     </div>
-    {#if status === 'error'}
-      <div
-        data-testid="api-error"
-        role="alert"
-        class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm dark:border-red-500/30 dark:bg-red-500/10"
-      >
-        <span class="text-red-700 dark:text-red-200">{errorMessage}</span>
-        <button
-          type="button"
-          onclick={retry}
-          data-testid="retry-button"
-          class="min-h-9 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-600"
-        >
-          Retry
-        </button>
-      </div>
-    {/if}
   {:else}
-    {#if status === 'error'}
-      <div
-        data-testid="api-error"
-        role="alert"
-        class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm dark:border-red-500/30 dark:bg-red-500/10"
-      >
-        <span class="text-red-700 dark:text-red-200">
-          {errorMessage} Showing the last loaded videos.
-        </span>
-        <button
-          type="button"
-          onclick={retry}
-          data-testid="retry-button"
-          class="min-h-9 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-600"
-        >
-          Retry
-        </button>
-      </div>
-    {/if}
     <div
       data-testid="video-grid"
       class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
@@ -360,6 +247,12 @@
         <VideoCard {video} onopen={openVideo} />
       {/each}
     </div>
+  {/if}
+
+  {#if generatedAt}
+    <p class="mt-10 text-xs text-slate-400 dark:text-slate-500">
+      Static snapshot generated {generatedAt}. Update the YAML collection and regenerate the page.
+    </p>
   {/if}
 </main>
 

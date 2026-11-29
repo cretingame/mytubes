@@ -23,7 +23,7 @@ type cacheEntry struct {
 }
 
 // Cache stores derived metadata under the configured cache directory. Cache
-// files are disposable: corruption is ignored and never prevents startup.
+// files are disposable: corruption is ignored and never prevents generation.
 type Cache struct {
 	Dir      string
 	TTL      time.Duration
@@ -76,7 +76,7 @@ func (c *Cache) Save(id, provider string, result Result) {
 }
 
 // SaveFailure caches a failed lookup for a short period so unavailable videos
-// do not trigger repeated external requests on every page load.
+// do not trigger repeated external requests on every generation.
 func (c *Cache) SaveFailure(id, provider string, err error) {
 	message := "unavailable"
 	if err != nil {

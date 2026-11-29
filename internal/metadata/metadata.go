@@ -34,7 +34,7 @@ type Provider interface {
 	Fetch(ctx context.Context, id string) (Result, error)
 }
 
-// Metadata is the API representation of derived video information.
+// Metadata is the snapshot representation of derived video information.
 type Metadata struct {
 	Available       bool                 `json:"available"`
 	Title           string               `json:"title"`
@@ -60,8 +60,8 @@ func Unavailable(id string, videoType collection.VideoType) Metadata {
 	}
 }
 
-// Build converts a provider result into the API representation. External data
-// is normalized and bounded before it is exposed to the frontend.
+// Build converts a provider result into the snapshot representation. External
+// data is normalized and bounded before it is exposed to the frontend.
 func Build(id string, videoType collection.VideoType, result Result, available bool) Metadata {
 	metadata := Unavailable(id, videoType)
 	metadata.Available = available

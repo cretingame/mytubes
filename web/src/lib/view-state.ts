@@ -1,25 +1,20 @@
 import { hasActiveFilters, type Filters } from './filters';
 
-export type LoadStatus = 'loading' | 'ready' | 'error';
-export type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'ready';
+export type ViewState = 'error' | 'empty' | 'no-results' | 'ready';
 
 /**
- * Single source of truth for the page's visible state. Keeping this decision
- * pure makes the loading/empty/no-results/error states deterministic to test.
+ * Single source of truth for the page's visible state. The collection is
+ * embedded in the page, so there is no loading or network-error state; a
+ * malformed generated snapshot is the only error state.
  */
 export function deriveViewState(input: {
-  status: LoadStatus;
-  hasLoaded: boolean;
-  totalCount: number | null;
+  hasError: boolean;
+  totalCount: number;
   visibleCount: number;
   filters: Filters;
 }): ViewState {
-  if (input.status === 'loading' && !input.hasLoaded) return 'loading';
-  if (input.status === 'error' && !input.hasLoaded) return 'error';
+  if (input.hasError) return 'error';
   if (input.visibleCount > 0) return 'ready';
-
-  const libraryIsEmpty =
-    input.totalCount === 0 ||
-    (input.totalCount === null && !hasActiveFilters(input.filters) && input.visibleCount === 0);
-  return libraryIsEmpty ? 'empty' : 'no-results';
+  if (input.totalCount === 0 || !hasActiveFilters(input.filters)) return 'empty';
+  return 'no-results';
 }
