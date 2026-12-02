@@ -48,6 +48,17 @@ jobs:
       - name: Build static page
         run: make build
 
+      - name: Verify single-file build
+        run: |
+          if [ ! -f web/build/index.html ]; then
+            echo "Expected build output at web/build/index.html." >&2
+            exit 1
+          fi
+          if grep -qE '(src|href)="/(assets|_app)/' web/build/index.html; then
+            echo "Build output references external assets; expected one self-contained index.html." >&2
+            exit 1
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
