@@ -47,7 +47,7 @@ The website is read-only with respect to the collection.
 | Source of truth | Git repository containing the YAML file |
 | Derived cache | Filesystem, build-time only |
 | Output | One inlined `index.html` |
-| Deployment | Any static host, or an unprivileged nginx container |
+| Deployment | Any static host, or GitHub Pages |
 
 SvelteKit was removed because its adapter injects a boot script and modulepreload links after Vite runs, which prevents a genuinely single-file build. A plain Vite entry point keeps the same Svelte components while letting `vite-plugin-singlefile` inline every asset.
 
@@ -224,10 +224,11 @@ There is no loading or API error state because data is embedded before the page 
 Deployment options:
 
 - Copy the file to any static host.
-- Serve its directory with nginx, Caddy or a simple local static server.
+- Serve its directory with a simple local static server.
 - Open the file directly from disk.
+- Deploy automatically to GitHub Pages via the included workflow.
 
-A Docker image builds the page in Go and Node stages and serves it with unprivileged nginx on port 8080. The YAML collection is a build-time input; the finished image needs no collection or cache mount.
+A GitHub Actions workflow builds the page and publishes `web/build` to GitHub Pages on pushes to `main` (or manual dispatch). The YAML collection is a build-time input; the published site contains only the generated static page.
 
 ## 11. Configuration and environment variables
 
@@ -244,7 +245,7 @@ Generator flags:
 | `-out` | Snapshot output path |
 | `-timeout` | Overall metadata retrieval timeout |
 
-Never commit API keys. `.env` is ignored; see `.env.example`. Docker builds use oEmbed only, so keys are never placed in image layers; use local generation for Data API metadata.
+Never commit API keys. `.env` is ignored; see `.env.example`. GitHub Pages builds use oEmbed only by default (no API key configured); use local generation with `MYTUBE_YOUTUBE_API_KEY` for Data API metadata before deploying.
 
 ## 12. Testing and quality
 
@@ -274,7 +275,6 @@ make lint
 make test
 make build
 make clean
-docker compose up --build -d
 ```
 
 ## 13. Implementation decisions
@@ -286,7 +286,7 @@ docker compose up --build -d
 5. **Provider stack.** oEmbed remains the default; the optional Data API adds duration and embeddability with oEmbed fallback.
 6. **Shorts classification.** Only `/shorts/` URLs are treated as Shorts; everything else is `unknown`.
 7. **Thumbnails.** HTTPS thumbnails are used directly and cached by the browser; MyTube never proxies them.
-8. **Container user.** The nginx image is unprivileged, and the collection is copied into the image only at build time.
+8. **Static deployment.** The build output is a single `index.html` that can be hosted on GitHub Pages or any static host; the GitHub Actions workflow publishes `web/build` automatically.
 
 ## 14. Acceptance criteria
 

@@ -14,7 +14,6 @@ web/src/lib/generated/
 .env
 .env.*
 !.env.example
-data/videos.yaml
 
 # OS / editor
 .DS_Store

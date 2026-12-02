@@ -114,15 +114,17 @@ make clean     # remove generated files and build output
 
 All tests are deterministic: external HTTP is mocked or served by local `httptest` servers, and no API key or internet access is required.
 
-## Docker
+## GitHub Pages deployment
 
-```sh
-docker compose up --build -d
-```
+A GitHub Actions workflow at `.github/workflows/deploy-pages.yml` builds and deploys the static page to GitHub Pages on pushes to `main` (or via manual dispatch).
 
-The image copies `data/videos.yaml` at build time and serves the finished `index.html` through an unprivileged nginx container on port 8080. Update the YAML and rebuild the image to regenerate the page. No runtime collection or cache mount is needed.
+Setup:
 
-Docker builds use oEmbed only so no API key is ever placed in image layers. To include Data API metadata, generate locally with `MYTUBE_YOUTUBE_API_KEY` set and deploy the resulting `web/build/index.html` directly.
+1. In the repository settings, enable **Pages** and set **Source** to **GitHub Actions**.
+2. Ensure `data/videos.yaml` exists in the repository (the workflow copies `data/videos.example.yaml` as a fallback only for build setup; commit your real collection as `data/videos.yaml` for deployment).
+3. Push to `main`, or run the workflow manually from the Actions tab.
+
+The workflow runs `make deps` and `make build`, then uploads `web/build` as the Pages artifact. Builds use oEmbed only by default. To include YouTube Data API metadata, generate locally with `MYTUBE_YOUTUBE_API_KEY` set and commit/deploy the resulting `web/build/index.html` through your preferred static hosting path.
 
 ## Deployment
 

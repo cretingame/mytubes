@@ -65,11 +65,10 @@ Before making changes:
 - Never write API keys, filesystem paths, or internal errors into the generated page.
 - Document static hosting and direct file opening. No runtime CORS rules or bind address are needed.
 - Note that YouTube embeds may be rejected from `file://`; keep a direct YouTube link available.
-- Container execution should work as a non-root user where practical.
-- The YAML collection is a build-time input; the finished image persists no collection or cache data.
+- The YAML collection is a build-time input; the generated static page persists no collection or cache data.
 
 ## Documentation
 
 - Keep `PROJECT.md` aligned with the implemented behavior.
-- Document environment variables, configuration schema, development commands, tests, and Docker deployment.
+- Document environment variables, configuration schema, development commands, tests, and static deployment.
 - If a design decision changes, update the relevant documentation in the same change.

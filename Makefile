@@ -1,7 +1,7 @@
-.PHONY: help deps generate dev fmt lint test build clean docker-up docker-down
+.PHONY: help deps generate dev fmt lint test build clean
 
 help:
-	@echo "Targets: deps generate dev fmt lint test build clean docker-up docker-down"
+	@echo "Targets: deps generate dev fmt lint test build clean"
 
 deps:
 	go mod download
@@ -31,9 +31,3 @@ build: generate
 
 clean:
 	rm -rf cache web/build web/.vite web/src/lib/generated
-
-docker-up:
-	docker compose up --build -d
-
-docker-down:
-	docker compose down
